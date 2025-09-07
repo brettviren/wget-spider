@@ -1,0 +1,18 @@
+#+title: wget-spider
+
+This program runs wget against a web site and stores the URLs it fines in an sqlite3 database for later query.
+
+* Install
+
+#+begin_example
+$ uv tool install git+https://github.com/brettviren/wget-spider
+#+end_example
+
+* Use
+
+#+begin_example
+$ wget-spider spider <URL>
+$ wget-spider grep <string>
+#+end_example
+
+Run ~wget-spider~ with no args to see more commands.
