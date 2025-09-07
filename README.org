@@ -8,6 +8,8 @@ This program runs wget against a web site and stores the URLs it fines in an sql
 $ uv tool install git+https://github.com/brettviren/wget-spider
 #+end_example
 
+Not surprising given the name, it also required ~wget~.
+
 * Use
 
 #+begin_example
