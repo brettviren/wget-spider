@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .config import default_cache_dir
 from .wgetrun import USER_AGENT
 
 
@@ -26,7 +27,7 @@ def spider_site(site, wait_time, cache_root=None):
         raise ValueError(f'does not look like a site: {site}')
 
     if cache_root is None:
-        cache_root = Path.home() / '.cache/wget-spider'
+        cache_root = default_cache_dir()
 
     now = datetime.now()
     ts = now.strftime("%Y%m%d-%H%M%S")

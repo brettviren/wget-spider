@@ -3,6 +3,7 @@ import os
 import re
 import time
 import sqlite3
+from pathlib import Path
 
 
 def find_db_file(filename):
@@ -18,6 +19,7 @@ def find_db_file(filename):
 def open_db(filename):
     filename = find_db_file(filename)
     # print(f'using {filename=}')
+    Path(filename).parent.mkdir(parents=True, exist_ok=True)
 
     def adapt_datetime(ts):
         return time.mktime(ts.timetuple())

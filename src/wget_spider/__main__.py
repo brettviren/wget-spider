@@ -5,12 +5,12 @@
 # ///
 import json
 import sys
-from pathlib import Path
 from urllib.parse import unquote
 
 import click
 
 from .check import check_urls
+from .config import load_settings, resolve_db_path
 from .db import Context, load_db, row_to_dict
 from .fsck import run_fsck
 from .spider import spider_site
@@ -22,14 +22,22 @@ CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
 
 
 @click.group(context_settings=CONTEXT_SETTINGS)
-@click.option("--db", default=Path.home() / "wget-spider.db")
+@click.option("--db", default=None,
+              help="Path to the sqlite database (default: XDG state dir)")
+@click.option("-c", "--config", "config_path", default=None,
+              type=click.Path(dir_okay=False),
+              help="Path to config.toml (default: XDG config dir)")
 @click.pass_context
-def cli(ctx, db):
+def cli(ctx, db, config_path):
     '''
     Spider a web site, make a DB of URLs found, query DB.
-    '''
 
-    ctx.obj = Context(db)
+    Configuration is layered, last-one-wins: environment variables,
+    then config.toml, then these command line options.
+    '''
+    settings = load_settings(config_path)
+    ctx.default_map = {k: v for k, v in settings.items() if k != 'db'}
+    ctx.obj = Context(resolve_db_path(db, settings))
 
 
 @cli.command("clean")
