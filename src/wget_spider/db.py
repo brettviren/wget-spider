@@ -97,6 +97,13 @@ def mark_urls(conn, updates):
     return cur.rowcount
 
 
+def vacuum(conn):
+    '''Reclaim unused space, e.g. after a bulk delete. Commits first,
+    since VACUUM cannot run inside a transaction.'''
+    conn.commit()
+    conn.execute('VACUUM')
+
+
 def row_to_dict(cur, row):
     d = dict()
     for idx, col in enumerate(cur.description):

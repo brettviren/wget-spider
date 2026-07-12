@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from wget_spider.db import insert_db, load_db, mark_urls, open_db, row_to_dict, url_host
+from wget_spider.db import insert_db, load_db, mark_urls, open_db, row_to_dict, url_host, vacuum
 
 
 def test_open_db_creates_table(tmp_path):
@@ -82,4 +82,37 @@ def test_mark_urls(tmp_path):
 
     cur.execute("SELECT http_code FROM urls WHERE url = ?", ('http://example.com/b',))
     assert cur.fetchone()[0] == 200
+    conn.close()
+
+
+def test_vacuum_reclaims_space_after_delete(tmp_path):
+    dbfile = tmp_path / "test.db"
+    conn = open_db(str(dbfile))
+    cur = conn.cursor()
+    for i in range(500):
+        insert_db(cur, dict(url=f'http://example.com/{i}',
+                             content_type='text/plain' * 20))
+    conn.commit()
+
+    cur.execute("DELETE FROM urls")
+    size_before = dbfile.stat().st_size
+
+    vacuum(conn)
+
+    assert dbfile.stat().st_size < size_before
+    cur.execute("SELECT COUNT(*) FROM urls")
+    assert cur.fetchone()[0] == 0
+    conn.close()
+
+
+def test_vacuum_is_a_no_op_on_row_data(tmp_path):
+    conn = open_db(str(tmp_path / "test.db"))
+    cur = conn.cursor()
+    insert_db(cur, dict(url='http://example.com/a', http_code=200))
+    conn.commit()
+
+    vacuum(conn)
+
+    cur.execute("SELECT url, http_code FROM urls")
+    assert cur.fetchall() == [('http://example.com/a', 200)]
     conn.close()

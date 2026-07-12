@@ -11,7 +11,7 @@ import click
 
 from .check import check_urls
 from .config import load_settings, resolve_db_path
-from .db import Context, load_db, row_to_dict
+from .db import Context, load_db, row_to_dict, vacuum
 from .fsck import run_fsck
 from .output import render
 from .spider import spider_site
@@ -56,12 +56,13 @@ def cli_clean(ctx):
 @click.pass_context
 def cli_purge(ctx, where):
     '''
-    Purge some unwanted entries from the DB file.
+    Purge some unwanted entries from the DB file, then VACUUM to reclaim space.
     '''
     with ctx.obj.connect() as conn:
         cur = conn.cursor()
         cur.execute('DELETE FROM urls WHERE %s' % where)
         print(f'purged {cur.rowcount} parameter urls')
+        vacuum(conn)
 
 
 @cli.command("load", no_args_is_help=True)
