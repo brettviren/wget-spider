@@ -173,3 +173,50 @@ def test_run_fsck_no_candidates(tmp_path):
     assert report.checked == 0
     assert report.marked == 0
     assert report.warnings == []
+
+
+def test_run_fsck_dry_run_grouped_leaves_db_untouched(tmp_path):
+    urls = ['http://example.com/a/x.ext', 'http://example.com/a/y.ext']
+    conn = make_db(tmp_path, urls)
+
+    def checker(check_urls):
+        assert check_urls == ['http://example.com/a/']
+        return {'http://example.com/a/': 404}
+
+    report = run_fsck(conn, "true", level=1, samples=None,
+                       checker=checker, now=lambda: NOW, dry_run=True)
+
+    assert report.checked == 1
+    assert report.marked == 2
+    assert len(report.actions) == 1
+    assert report.actions[0].base == 'http://example.com/a/'
+    assert sorted(report.actions[0].urls) == sorted(urls)
+    assert report.actions[0].http_code == 404
+
+    # db is untouched: still the original sentinel http_code=200, no check_time
+    codes = get_codes(conn)
+    assert codes['http://example.com/a/x.ext'] == (200, None)
+    assert codes['http://example.com/a/y.ext'] == (200, None)
+
+
+def test_run_fsck_dry_run_exhaustive_leaves_db_untouched(tmp_path):
+    urls = ['http://example.com/a/x.ext', 'http://example.com/b/y.ext']
+    conn = make_db(tmp_path, urls)
+    table = {'http://example.com/a/x.ext': 200,
+             'http://example.com/b/y.ext': 404}
+
+    def checker(check_urls):
+        return dict(table)
+
+    report = run_fsck(conn, "true", level=-1, samples=None,
+                       checker=checker, now=lambda: NOW, dry_run=True)
+
+    assert report.checked == 2
+    assert report.marked == 2
+    actions_by_code = {a.http_code: a.urls for a in report.actions}
+    assert actions_by_code[200] == ['http://example.com/a/x.ext']
+    assert actions_by_code[404] == ['http://example.com/b/y.ext']
+
+    codes = get_codes(conn)
+    assert codes['http://example.com/a/x.ext'] == (200, None)
+    assert codes['http://example.com/b/y.ext'] == (200, None)

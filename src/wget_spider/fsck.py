@@ -1,5 +1,6 @@
 '''Re-check stored URLs for continued accessibility.'''
 import random
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlparse
@@ -66,15 +67,31 @@ def representative_code(codes):
 
 
 @dataclass
+class MarkAction:
+    '''A (would-be) http_code/check_time update to a set of urls.
+
+    base is the bin's base url in grouped mode, or None in exhaustive
+    mode (where urls sharing the same resulting http_code are grouped
+    together purely for reporting purposes).
+    '''
+    base: str | None
+    urls: list
+    http_code: int | None
+
+
+@dataclass
 class FsckReport:
     checked: int = 0
     marked: int = 0
     warnings: list = field(default_factory=list)
+    actions: list = field(default_factory=list)
 
 
-def run_fsck(conn, where, level, samples, checker, now=datetime.now):
+def run_fsck(conn, where, level, samples, checker, now=datetime.now, dry_run=False):
     '''Check candidate urls (matching where) for accessibility and update
-    their http_code/check_time in the db.
+    their http_code/check_time in the db, unless dry_run is True, in
+    which case the checks are still performed but the db is left
+    untouched; report.actions describes what would have been marked.
 
     checker: Callable[[list[str]], dict[str, int | None]] performs the
     actual accessibility checks (production default: check.check_urls).
@@ -96,9 +113,16 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now):
         results = checker(candidates)
         report.checked += len(candidates)
         ts = now()
-        updates = [(url, results.get(url), ts) for url in candidates]
-        mark_urls(conn, updates)
-        report.marked += len(updates)
+
+        by_code = defaultdict(list)
+        for url in candidates:
+            by_code[results.get(url)].append(url)
+        for code, urls in by_code.items():
+            report.actions.append(MarkAction(base=None, urls=urls, http_code=code))
+
+        if not dry_run:
+            mark_urls(conn, [(url, results.get(url), ts) for url in candidates])
+        report.marked += len(candidates)
         return report
 
     bins = group_by_level(candidates, level)
@@ -108,7 +132,9 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now):
             report.checked += 1
             code = results.get(base)
             ts = now()
-            mark_urls(conn, [(url, code, ts) for url in bin_urls])
+            report.actions.append(MarkAction(base=base, urls=list(bin_urls), http_code=code))
+            if not dry_run:
+                mark_urls(conn, [(url, code, ts) for url in bin_urls])
             report.marked += len(bin_urls)
             continue
 
@@ -121,7 +147,9 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now):
         if is_unanimous(codes):
             code = representative_code(codes)
             ts = now()
-            mark_urls(conn, [(url, code, ts) for url in bin_urls])
+            report.actions.append(MarkAction(base=base, urls=list(bin_urls), http_code=code))
+            if not dry_run:
+                mark_urls(conn, [(url, code, ts) for url in bin_urls])
             report.marked += len(bin_urls)
         else:
             sampled = dict(zip(sample_urls, codes))

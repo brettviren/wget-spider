@@ -198,9 +198,11 @@ def cli_spider(ctx, site, wait_time):
                    "(default: check only the group's base URL)")
 @click.option('-w', '--wait-time', default=1.0, type=float,
               help="Wait time in seconds between checks")
+@click.option('-n', '--dry-run', is_flag=True,
+              help="Show what would be checked/marked without updating the database")
 @click.argument("where", nargs=-1)
 @click.pass_context
-def cli_fsck(ctx, where, level, samples, wait_time):
+def cli_fsck(ctx, where, level, samples, wait_time, dry_run):
     '''Check that stored URLs are still accessible.
 
     WHERE selects the candidate URLs to check (same syntax as the
@@ -211,9 +213,15 @@ def cli_fsck(ctx, where, level, samples, wait_time):
 
     with ctx.obj.connect() as conn:
         report = run_fsck(conn, where, level, samples,
-                           checker=lambda urls: check_urls(urls, wait_time))
+                           checker=lambda urls: check_urls(urls, wait_time),
+                           dry_run=dry_run)
 
-    print(f'checked {report.checked}, marked {report.marked} urls')
+    verb = 'would mark' if dry_run else 'marked'
+    print(f'checked {report.checked}, {verb} {report.marked} urls')
+    if dry_run:
+        for action in report.actions:
+            label = action.base or 'exhaustive'
+            print(f'  {label}: http_code={action.http_code} -> {len(action.urls)} urls')
     for warning in report.warnings:
         print(f'warning: {warning}')
 
