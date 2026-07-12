@@ -86,6 +86,13 @@ class FsckReport:
     warnings: list = field(default_factory=list)
     actions: list = field(default_factory=list)
 
+    def code_counts(self):
+        '''Number of (marked or would-be-marked) urls per http_code.'''
+        counts = defaultdict(int)
+        for action in self.actions:
+            counts[action.http_code] += len(action.urls)
+        return dict(counts)
+
 
 def run_fsck(conn, where, level, samples, checker, now=datetime.now, dry_run=False):
     '''Check candidate urls (matching where) for accessibility and update

@@ -263,6 +263,8 @@ def cli_fsck(ctx, where, level, samples, wait_time, dry_run):
 
     verb = 'would mark' if dry_run else 'marked'
     print(f'checked {report.checked}, {verb} {report.marked} urls')
+    for code, count in sorted(report.code_counts().items(), key=lambda kv: (kv[0] is None, kv[0])):
+        print(f'  http_code {code}: {count} urls')
     if dry_run:
         for action in report.actions:
             label = action.base or 'exhaustive'

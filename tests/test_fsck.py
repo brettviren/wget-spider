@@ -160,6 +160,24 @@ def test_run_fsck_exhaustive_marks_each_url_individually(tmp_path):
     codes = get_codes(conn)
     assert codes['http://example.com/a/x.ext'] == (200, NOW)
     assert codes['http://example.com/b/y.ext'] == (404, NOW)
+    assert report.code_counts() == {200: 1, 404: 1}
+
+
+def test_fsck_report_code_counts_sums_across_actions(tmp_path):
+    urls = ['http://example.com/a/x.ext', 'http://example.com/a/y.ext',
+            'http://example.com/b/z.ext']
+    conn = make_db(tmp_path, urls)
+    table = {'http://example.com/a/x.ext': 200,
+             'http://example.com/a/y.ext': 200,
+             'http://example.com/b/z.ext': 404}
+
+    def checker(check_urls):
+        return dict(table)
+
+    report = run_fsck(conn, "true", level=-1, samples=None,
+                       checker=checker, now=lambda: NOW)
+
+    assert report.code_counts() == {200: 2, 404: 1}
 
 
 def test_run_fsck_no_candidates(tmp_path):
