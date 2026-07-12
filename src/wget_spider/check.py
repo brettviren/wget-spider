@@ -7,13 +7,34 @@ from pathlib import Path
 from .wgetlog import open_log
 from .wgetrun import USER_AGENT
 
+DEFAULT_TIMEOUT = 5.0
 
-def check_urls(urls, wait_time=1.0):
+
+def build_check_cmd(urls, wait_time, timeout, logfile):
+    return ['wget',
+            '--no-check-certificate',
+            '--spider',  # check for existence, don't download
+            '--server-response',  # print headers
+            '--retry-on-http-error=429',
+            '--tries=3',
+            f'--wait={wait_time}',
+            '--random-wait',
+            '--waitretry=30',
+            f'--timeout={timeout}',  # bounds dns/connect/read, each attempt
+            f'--user-agent={USER_AGENT}',
+            f'--output-file={logfile}',
+            *urls]
+
+
+def check_urls(urls, wait_time=1.0, timeout=DEFAULT_TIMEOUT):
     '''Check whether each of urls is still accessible.
+
+    timeout bounds each individual DNS/connect/read phase (wget's
+    --timeout) so a non-responsive host doesn't hang indefinitely.
 
     Returns a dict mapping each requested url to the http_code wget
     reported for it (or None if no response was parsed for it, e.g. a
-    connection failure).
+    connection failure or timeout).
     '''
     urls = list(urls)
     if not urls:
@@ -24,18 +45,7 @@ def check_urls(urls, wait_time=1.0):
         logfile = Path(tf.name)
 
     try:
-        cmd = ['wget',
-               '--no-check-certificate',
-               '--spider',  # check for existence, don't download
-               '--server-response',  # print headers
-               '--retry-on-http-error=429',
-               '--tries=3',
-               f'--wait={wait_time}',
-               '--random-wait',
-               '--waitretry=30',
-               f'--user-agent={USER_AGENT}',
-               f'--output-file={logfile}',
-               *urls]
+        cmd = build_check_cmd(urls, wait_time, timeout, logfile)
         subprocess.run(cmd, shell=False, capture_output=True)
 
         results = {}
