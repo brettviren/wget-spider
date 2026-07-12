@@ -255,7 +255,6 @@ def cli(ctx, db):
 
 
 @cli.command("clean")
-@click.argument("dbfile")
 @click.pass_context
 def cli_clean(ctx):
     '''Clean some unwanted entries from the DB file.'''
@@ -269,7 +268,9 @@ def cli_clean(ctx):
 @click.argument("where")
 @click.pass_context
 def cli_purge(ctx, where):
-    '''Purge some unwanted entries from the DB file.'''
+    '''
+    Purge some unwanted entries from the DB file.
+    '''
     with ctx.obj.connect() as conn:
         cur = conn.cursor()
         cur.execute('DELETE FROM urls WHERE %s' % where)
@@ -335,11 +336,17 @@ def cli_find(ctx, where, pattern):
     '''search DB and format results
 
     Example WHERE's:
+
     - column_1 = 100;
+
     - column_2 IN (1,2,3);
+
     - column_3 LIKE 'An%';
+
     - column_4 BETWEEN 10 AND 20;
+
     - "url like '%/series/%bodyguard%720p%' and content_type <> 'text/html'"
+
     - "url regexp '.*/series/[^/]+/$'"
     '''
     where = ' '.join(where)
