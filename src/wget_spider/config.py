@@ -21,6 +21,7 @@ ENV_VARS = {
     ('fsck', 'samples'): 'WGET_SPIDER_FSCK_SAMPLES',
     ('fsck', 'wait_time'): 'WGET_SPIDER_FSCK_WAIT_TIME',
     ('fsck', 'timeout'): 'WGET_SPIDER_FSCK_TIMEOUT',
+    ('fsck', 'tries'): 'WGET_SPIDER_FSCK_TRIES',
 }
 
 

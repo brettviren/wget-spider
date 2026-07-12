@@ -9,7 +9,7 @@ from urllib.parse import unquote
 
 import click
 
-from .check import DEFAULT_TIMEOUT, check_urls
+from .check import DEFAULT_TIMEOUT, DEFAULT_TRIES, check_urls
 from .config import load_settings, resolve_db_path, resolve_setting
 from .db import Context, load_db, row_to_dict, vacuum
 from .fsck import run_fsck
@@ -257,11 +257,13 @@ def cli_spider(ctx, site, wait_time):
 @click.option('-t', '--timeout', default=DEFAULT_TIMEOUT, type=float,
               help="Per-request connect/read timeout in seconds, "
                    "so a non-responsive host doesn't hang indefinitely")
+@click.option('-r', '--tries', default=DEFAULT_TRIES, type=int,
+              help="Number of attempts per url before giving up")
 @click.option('-n', '--dry-run', is_flag=True,
               help="Show what would be checked/marked without updating the database")
 @click.argument("where", nargs=-1)
 @click.pass_context
-def cli_fsck(ctx, where, level, samples, wait_time, timeout, dry_run):
+def cli_fsck(ctx, where, level, samples, wait_time, timeout, tries, dry_run):
     '''Check that stored URLs are still accessible.
 
     WHERE selects the candidate URLs to check (same syntax as the
@@ -272,7 +274,7 @@ def cli_fsck(ctx, where, level, samples, wait_time, timeout, dry_run):
 
     with ctx.obj.connect() as conn:
         report = run_fsck(conn, where, level, samples,
-                           checker=lambda urls: check_urls(urls, wait_time, timeout),
+                           checker=lambda urls: check_urls(urls, wait_time, timeout, tries),
                            dry_run=dry_run)
 
     verb = 'would mark' if dry_run else 'marked'
