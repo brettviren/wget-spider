@@ -49,7 +49,7 @@ def cli_purge(ctx, where):
     with ctx.obj.connect() as conn:
         cur = conn.cursor()
         cur.execute('DELETE FROM urls WHERE %s' % where)
-        print('purged {cur.rowcount} parameter urls')
+        print(f'purged {cur.rowcount} parameter urls')
 
 
 @cli.command("load")
