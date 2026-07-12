@@ -13,6 +13,7 @@ from .check import check_urls
 from .config import load_settings, resolve_db_path
 from .db import Context, load_db, row_to_dict
 from .fsck import run_fsck
+from .output import render
 from .spider import spider_site
 from .wgetlog import open_log
 from .wgetrun import wget_error_message
@@ -164,6 +165,50 @@ def cli_grep(ctx, regexp):
         for one in cur.fetchall():
             d = row_to_dict(cur, one)
             out(d, "'{url}'")
+
+
+@cli.command("query", no_args_is_help=True)
+@click.option('-f', '--format', 'output_format',
+              type=click.Choice(['table', 'csv', 'json', 'dict']),
+              default='table', help="Output format")
+@click.argument("sql", nargs=-1)
+@click.pass_context
+def cli_query(ctx, sql, output_format):
+    '''Run a SQL statement against the database and print results.
+
+    SQL is joined from the remaining arguments, so it usually doesn't
+    need to be quoted as a single shell argument (but should be if it
+    contains characters your shell would otherwise interpret, like
+    ';' or '*'). A helper SQL function, host(url), is available for
+    extracting a url's hostname.
+
+    Examples:
+
+    \b
+      # urls that came back not-ok on their last check
+      wget-spider query "select url, http_code from urls where http_code >= 400"
+
+    \b
+      # count of urls per content type, as csv
+      wget-spider query -f csv "select content_type, count(*) as n
+        from urls group by content_type order by n desc"
+
+    \b
+      # every host that has contributed entries to the db
+      wget-spider query "select distinct host(url) as host from urls order by host"
+    '''
+    sql = ' '.join(sql)
+    with ctx.obj.connect() as conn:
+        cur = conn.cursor()
+        cur.execute(sql)
+        if cur.description is None:
+            conn.commit()
+            print(f'{cur.rowcount} rows affected')
+            return
+        columns = [d[0] for d in cur.description]
+        rows = cur.fetchall()
+
+    render(output_format, columns, rows)
 
 
 @cli.command("spider", no_args_is_help=True)

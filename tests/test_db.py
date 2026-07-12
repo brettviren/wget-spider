@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from wget_spider.db import insert_db, load_db, mark_urls, open_db, row_to_dict
+from wget_spider.db import insert_db, load_db, mark_urls, open_db, row_to_dict, url_host
 
 
 def test_open_db_creates_table(tmp_path):
@@ -8,6 +8,25 @@ def test_open_db_creates_table(tmp_path):
     cur = conn.cursor()
     cur.execute("SELECT COUNT(*) FROM urls")
     assert cur.fetchone()[0] == 0
+    conn.close()
+
+
+def test_url_host():
+    assert url_host('http://example.com/a/b.ext') == 'example.com'
+    assert url_host('https://example.com:8080/x') == 'example.com'
+    assert url_host(None) is None
+
+
+def test_host_sql_function_registered(tmp_path):
+    conn = open_db(str(tmp_path / "test.db"))
+    cur = conn.cursor()
+    insert_db(cur, dict(url='http://a.example.com/x'))
+    insert_db(cur, dict(url='http://b.example.com/y'))
+    insert_db(cur, dict(url='http://a.example.com/z'))
+    conn.commit()
+
+    cur.execute("SELECT DISTINCT host(url) FROM urls ORDER BY 1")
+    assert [row[0] for row in cur.fetchall()] == ['a.example.com', 'b.example.com']
     conn.close()
 
 

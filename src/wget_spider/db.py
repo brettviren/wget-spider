@@ -4,6 +4,14 @@ import re
 import time
 import sqlite3
 from pathlib import Path
+from urllib.parse import urlparse
+
+
+def url_host(url):
+    '''Return url's hostname, or None if it has none.'''
+    if url is None:
+        return None
+    return urlparse(url).hostname
 
 
 def find_db_file(filename):
@@ -31,6 +39,7 @@ def open_db(filename):
                            detect_types=sqlite3.PARSE_DECLTYPES |
                            sqlite3.PARSE_COLNAMES)
     conn.create_function('regexp', 2, regexp)
+    conn.create_function('host', 1, url_host)
 
     cur = conn.cursor()
     cur.execute('''CREATE TABLE IF NOT EXISTS
