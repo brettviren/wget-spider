@@ -18,7 +18,10 @@ from .wgetlog import open_log
 from .wgetrun import wget_error_message
 
 
-@click.group()
+CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
+
+
+@click.group(context_settings=CONTEXT_SETTINGS)
 @click.option("--db", default=Path.home() / "wget-spider.db")
 @click.pass_context
 def cli(ctx, db):
@@ -39,7 +42,7 @@ def cli_clean(ctx):
         print(f'deleted {cur.rowcount} parameter urls')
 
 
-@cli.command("purge")
+@cli.command("purge", no_args_is_help=True)
 @click.argument("where")
 @click.pass_context
 def cli_purge(ctx, where):
@@ -52,7 +55,7 @@ def cli_purge(ctx, where):
         print(f'purged {cur.rowcount} parameter urls')
 
 
-@cli.command("load")
+@cli.command("load", no_args_is_help=True)
 @click.argument("logfile")
 @click.pass_context
 def cli_load(ctx, logfile):
@@ -62,7 +65,7 @@ def cli_load(ctx, logfile):
         load_db(conn, log)
 
 
-@cli.command("parse")
+@cli.command("parse", no_args_is_help=True)
 @click.argument("logfile")
 @click.pass_context
 def cli_parse(ctx, logfile):
@@ -85,7 +88,7 @@ def dump_format(dat, pat):
     print(pat.format(**dat))
 
 
-@cli.command("count")
+@cli.command("count", no_args_is_help=True)
 @click.argument("where")
 @click.pass_context
 def cli_count(ctx, where):
@@ -96,7 +99,7 @@ def cli_count(ctx, where):
         print(cur.fetchone()[0])
 
 
-@cli.command("find")
+@cli.command("find", no_args_is_help=True)
 @click.option('-p', '--pattern', default='{url}')
 @click.argument("where", nargs=-1)
 @click.pass_context
@@ -136,15 +139,12 @@ def cli_find(ctx, where, pattern):
             out(d, pattern)
 
 
-@cli.command("grep")
+@cli.command("grep", no_args_is_help=True)
 @click.argument("regexp", nargs=-1)
 @click.pass_context
 def cli_grep(ctx, regexp):
     '''grep URLs'''
     regexp = ' '.join(regexp)
-    if not regexp:
-        print('no grep regexp given')
-        return
 
     out = dump_format
 
@@ -158,7 +158,7 @@ def cli_grep(ctx, regexp):
             out(d, "'{url}'")
 
 
-@cli.command("spider")
+@cli.command("spider", no_args_is_help=True)
 @click.argument("site")
 @click.option('-w', '--wait-time', default=1, help="Wait time in seconds")
 @click.pass_context
@@ -181,7 +181,7 @@ def cli_spider(ctx, site, wait_time):
         load_db(conn, log)
 
 
-@cli.command("fsck")
+@cli.command("fsck", no_args_is_help=True)
 @click.option('-l', '--level', default=1, type=int,
               help="Path directory depth to group candidates for sampling; "
                    "negative means exhaustive check, no grouping")
