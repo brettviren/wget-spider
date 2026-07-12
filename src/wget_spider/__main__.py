@@ -12,6 +12,7 @@ import click
 from .check import DEFAULT_TIMEOUT, DEFAULT_TRIES, check_urls
 from .config import load_settings, resolve_db_path, resolve_setting
 from .db import Context, load_db, row_to_dict, vacuum
+from .download import download_urls, select_urls
 from .fsck import run_fsck
 from .log import configure_logging
 from .output import render
@@ -243,6 +244,37 @@ def cli_spider(ctx, site, wait_time):
     log = open_log(result.logfile)
     with ctx.obj.connect() as conn:
         load_db(conn, log)
+
+
+@cli.command("download", no_args_is_help=True)
+@click.option('-w', '--wait-time', default=1.0, type=float,
+              help="Wait time in seconds between downloads")
+@click.option('-n', '--dry-run', is_flag=True,
+              help="Print the urls that would be downloaded, without downloading")
+@click.argument("where", nargs=-1)
+@click.pass_context
+def cli_download(ctx, where, wait_time, dry_run):
+    '''Download stored URLs with wget.
+
+    WHERE selects which urls to download (same syntax as the
+    "find"/"count" commands' WHERE argument; defaults to all urls).
+    Urls are fed to wget via its --input-file=- (stdin) convention.
+    '''
+    where = ' '.join(where) or "true"
+
+    with ctx.obj.connect() as conn:
+        urls = select_urls(conn, where)
+
+    if dry_run:
+        for url in urls:
+            print(url)
+        return
+
+    if not urls:
+        print('no urls matched')
+        return
+
+    download_urls(urls, wait_time)
 
 
 @cli.command("fsck", no_args_is_help=True)

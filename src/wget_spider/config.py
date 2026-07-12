@@ -17,6 +17,7 @@ ENV_VARS = {
     ('log_sink',): 'WGET_SPIDER_LOG_SINK',
     ('log_level',): 'WGET_SPIDER_LOG_LEVEL',
     ('spider', 'wait_time'): 'WGET_SPIDER_SPIDER_WAIT_TIME',
+    ('download', 'wait_time'): 'WGET_SPIDER_DOWNLOAD_WAIT_TIME',
     ('fsck', 'level'): 'WGET_SPIDER_FSCK_LEVEL',
     ('fsck', 'samples'): 'WGET_SPIDER_FSCK_SAMPLES',
     ('fsck', 'wait_time'): 'WGET_SPIDER_FSCK_WAIT_TIME',
