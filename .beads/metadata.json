@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "wget_spider",
+  "project_id": "e0726964-a9a8-4f8b-bd2b-cda007daf07a"
+}
