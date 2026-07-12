@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from wget_spider.db import insert_db, open_db
@@ -238,3 +239,36 @@ def test_run_fsck_dry_run_exhaustive_leaves_db_untouched(tmp_path):
     codes = get_codes(conn)
     assert codes['http://example.com/a/x.ext'] == (200, None)
     assert codes['http://example.com/b/y.ext'] == (200, None)
+
+
+def test_run_fsck_logs_debug_messages_grouped(tmp_path, caplog):
+    urls = ['http://example.com/a/x.ext']
+    conn = make_db(tmp_path, urls)
+
+    def checker(check_urls):
+        return {u: 200 for u in check_urls}
+
+    with caplog.at_level(logging.DEBUG, logger='wget_spider.fsck'):
+        run_fsck(conn, "true", level=1, samples=None,
+                 checker=checker, now=lambda: NOW)
+
+    messages = [r.message for r in caplog.records]
+    assert any('collecting candidate urls from db' in m for m in messages)
+    assert any('collected 1 candidate urls' in m for m in messages)
+    assert any('beginning checks' in m for m in messages)
+    assert any('checking base url http://example.com/a/' in m for m in messages)
+
+
+def test_run_fsck_logs_debug_messages_exhaustive(tmp_path, caplog):
+    urls = ['http://example.com/a/x.ext']
+    conn = make_db(tmp_path, urls)
+
+    def checker(check_urls):
+        return {u: 200 for u in check_urls}
+
+    with caplog.at_level(logging.DEBUG, logger='wget_spider.fsck'):
+        run_fsck(conn, "true", level=-1, samples=None,
+                 checker=checker, now=lambda: NOW)
+
+    messages = [r.message for r in caplog.records]
+    assert any('checking 1 urls (exhaustive)' in m for m in messages)

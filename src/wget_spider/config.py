@@ -14,6 +14,8 @@ APP_NAME = 'wget-spider'
 # (nested settings path) -> environment variable name
 ENV_VARS = {
     ('db',): 'WGET_SPIDER_DB',
+    ('log_sink',): 'WGET_SPIDER_LOG_SINK',
+    ('log_level',): 'WGET_SPIDER_LOG_LEVEL',
     ('spider', 'wait_time'): 'WGET_SPIDER_SPIDER_WAIT_TIME',
     ('fsck', 'level'): 'WGET_SPIDER_FSCK_LEVEL',
     ('fsck', 'samples'): 'WGET_SPIDER_FSCK_SAMPLES',
@@ -118,3 +120,14 @@ def resolve_db_path(cli_value, settings):
     if not xdg_default.exists() and legacy.exists():
         return str(legacy)
     return str(xdg_default)
+
+
+def resolve_setting(cli_value, settings, key, default):
+    '''Apply the standard precedence for a top-level setting: CLI >
+    settings (config/env) > default.'''
+    if cli_value is not None:
+        return cli_value
+    value = settings.get(key)
+    if value is not None:
+        return value
+    return default

@@ -10,9 +10,10 @@ from urllib.parse import unquote
 import click
 
 from .check import check_urls
-from .config import load_settings, resolve_db_path
+from .config import load_settings, resolve_db_path, resolve_setting
 from .db import Context, load_db, row_to_dict, vacuum
 from .fsck import run_fsck
+from .log import configure_logging
 from .output import render
 from .spider import spider_site
 from .wgetlog import open_log
@@ -21,6 +22,8 @@ from .wgetrun import wget_error_message
 
 CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
 
+TOP_LEVEL_SETTINGS = ('db', 'log_sink', 'log_level')
+
 
 @click.group(context_settings=CONTEXT_SETTINGS)
 @click.option("--db", default=None,
@@ -28,8 +31,12 @@ CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
 @click.option("-c", "--config", "config_path", default=None,
               type=click.Path(dir_okay=False),
               help="Path to config.toml (default: XDG config dir)")
+@click.option("-l", "--log-sink", default=None,
+              help="Where to send log output: 'stdout' (default) or a file path")
+@click.option("-L", "--log-level", default=None,
+              help="Python logging level (default: info)")
 @click.pass_context
-def cli(ctx, db, config_path):
+def cli(ctx, db, config_path, log_sink, log_level):
     '''
     Spider a web site, make a DB of URLs found, query DB.
 
@@ -37,8 +44,11 @@ def cli(ctx, db, config_path):
     then config.toml, then these command line options.
     '''
     settings = load_settings(config_path)
-    ctx.default_map = {k: v for k, v in settings.items() if k != 'db'}
+    ctx.default_map = {k: v for k, v in settings.items() if k not in TOP_LEVEL_SETTINGS}
     ctx.obj = Context(resolve_db_path(db, settings))
+
+    configure_logging(resolve_setting(log_sink, settings, 'log_sink', 'stdout'),
+                       resolve_setting(log_level, settings, 'log_level', 'info'))
 
 
 @cli.command("clean")

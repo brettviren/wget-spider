@@ -1,4 +1,5 @@
 '''Re-check stored URLs for continued accessibility.'''
+import logging
 import random
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -6,6 +7,8 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 from .db import mark_urls
+
+logger = logging.getLogger(__name__)
 
 
 def url_to_base(url, level):
@@ -106,17 +109,23 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now, dry_run=Fal
     See module docstring / CLAUDE fsck spec for level/samples semantics.
     '''
     cur = conn.cursor()
+    logger.debug('collecting candidate urls from db (where=%r)', where)
     cur.execute(f'SELECT url FROM urls WHERE {where}')
     candidates = [row[0] for row in cur.fetchall()]
+    logger.debug('collected %d candidate urls', len(candidates))
 
     report = FsckReport()
     if not candidates:
         return report
 
+    logger.debug('beginning checks: level=%d samples=%s dry_run=%s',
+                  level, samples, dry_run)
+
     if level < 0:
         if samples is not None:
             report.warnings.append(
                 '--samples ignored because --level is negative (exhaustive check)')
+        logger.debug('checking %d urls (exhaustive)', len(candidates))
         results = checker(candidates)
         report.checked += len(candidates)
         ts = now()
@@ -135,6 +144,7 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now, dry_run=Fal
     bins = group_by_level(candidates, level)
     for base, bin_urls in bins.items():
         if samples is None:
+            logger.debug('checking base url %s (%d urls in bin)', base, len(bin_urls))
             results = checker([base])
             report.checked += 1
             code = results.get(base)
@@ -147,6 +157,7 @@ def run_fsck(conn, where, level, samples, checker, now=datetime.now, dry_run=Fal
 
         n = min(samples, len(bin_urls))
         sample_urls = random.sample(bin_urls, n)
+        logger.debug('checking %d sampled urls under %s', len(sample_urls), base)
         results = checker(sample_urls)
         report.checked += len(sample_urls)
         codes = [results.get(u) for u in sample_urls]
